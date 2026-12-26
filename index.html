@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07272b">
+<script>try{var t=localStorage.getItem("cubo-tema");if(t)document.documentElement.dataset.theme=t;else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark";}catch(e){}</script>
+<title>Cubo en Juego — Rubik, Pyraminx, Megaminx y Skewb</title>
+<style>
+:root{
+ --petroleo:#0c3b3e;--petroleo2:#0f766e;--dorado:#d9a921;--dorado2:#f2c94c;
+ --crema:#f7f2e4;--tinta:#172626;--suave:#5d6d6d;--borde:#e2d9c2;--tarjeta:#fffdf6;
+ --escenario1:#164e52;--escenario2:#07272b;--sombra:0 18px 45px rgba(7,39,43,.18);
+ --radio:20px;
+}
+html[data-theme="dark"]{
+ --crema:#0b1517;--tinta:#eef6f3;--suave:#a7bab5;--borde:#234046;--tarjeta:#102226;
+ --escenario1:#123f45;--escenario2:#04181c;--sombra:0 18px 45px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--crema);color:var(--tinta);-webkit-tap-highlight-color:transparent}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--dorado2);outline-offset:2px}
+.barra{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(14px,4vw,34px);background:color-mix(in srgb,var(--tarjeta) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--borde)}
+.marca{font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:bold;color:var(--tinta);text-decoration:none;white-space:nowrap}
+.marca .oro{color:var(--dorado)}
+.barra nav{display:flex;gap:8px;align-items:center}
+.barra a,.barra button{min-height:44px;display:inline-flex;align-items:center;padding:9px 16px;border-radius:999px;border:1.5px solid var(--borde);background:var(--tarjeta);color:var(--tinta);text-decoration:none;font-weight:600;cursor:pointer}
+.barra a:hover,.barra button:hover{border-color:var(--dorado)}
+header{padding:clamp(22px,4vw,42px) 20px 8px;text-align:center}
+header h1{margin:0;font-family:Georgia,'Times New Roman',serif;font-size:clamp(36px,6vw,58px);line-height:1.05;letter-spacing:.3px}
+header h1 .oro{color:var(--dorado)}
+header p{margin:12px auto 0;max-width:760px;font-size:clamp(16px,2.2vw,19px);line-height:1.55;color:var(--suave)}
+main{max-width:1280px;margin:0 auto;padding:14px clamp(12px,3vw,28px) 64px}
+.variedades{display:flex;gap:10px;justify-content:flex-start;overflow-x:auto;padding:12px 2px 16px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+@media(min-width:900px){.variedades{justify-content:center;flex-wrap:wrap;overflow:visible}}
+.variedades button{flex:0 0 auto;min-width:104px;min-height:64px;padding:10px 16px;border-radius:16px;border:2px solid var(--borde);background:var(--tarjeta);color:var(--tinta);cursor:pointer;text-align:center;transition:transform .15s,border-color .15s,background .15s}
+.variedades button:hover{transform:translateY(-2px);border-color:var(--dorado)}
+.variedades button b{display:block;font-size:19px}
+.variedades button span{display:block;font-size:12.5px;color:var(--suave);margin-top:2px}
+.variedades button.activa{background:var(--petroleo);color:#fff;border-color:var(--dorado);box-shadow:0 10px 24px rgba(7,39,43,.28)}
+.variedades button.activa span{color:#cfe6e1}
+.zona{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.75fr);gap:18px;align-items:start}
+@media(max-width:920px){.zona{grid-template-columns:1fr}}
+.panel{background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);padding:16px;box-shadow:var(--sombra)}
+.panel-cubo{padding:14px}
+.cabecera-cubo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 12px}
+.cabecera-cubo h2{margin:0;font-family:Georgia,serif;font-size:26px}
+.cabecera-cubo .estado{font-size:13.5px;color:var(--suave);text-align:right}
+.escenario{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 34%,var(--escenario1) 0%,var(--escenario2) 78%)}
+canvas{width:100%;height:auto;aspect-ratio:23/20;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.aviso{display:none;position:absolute;left:14px;right:14px;top:14px;z-index:3;background:#14532d;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:14px;text-align:center;font-size:19px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.aviso.visible{display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 12px;text-align:center}
+.stats div{background:color-mix(in srgb,var(--dorado) 12%,var(--tarjeta));border:1px solid var(--borde);border-radius:14px;padding:10px 4px}
+.stats b{display:block;font-size:clamp(22px,4vw,30px);font-variant-numeric:tabular-nums;color:var(--tinta)}
+.stats span{font-size:11.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--suave);font-weight:700}
+.acciones{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.acciones button,.practicar{min-height:54px;padding:12px 16px;border-radius:14px;border:none;cursor:pointer;font-weight:700;font-size:16.5px;background:var(--petroleo2);color:#fff;transition:transform .12s,filter .12s}
+.acciones button:hover,.practicar:hover{filter:brightness(1.08)}
+.acciones button:active,.practicar:active{transform:scale(.98)}
+.acciones #mezclar{background:linear-gradient(135deg,var(--dorado2),var(--dorado));color:#231a00;font-size:19px;box-shadow:0 10px 24px rgba(217,169,33,.35)}
+.acciones button.secundario{background:color-mix(in srgb,var(--petroleo2) 14%,var(--tarjeta));color:var(--tinta);border:1.5px solid var(--borde)}
+.acciones .ancha{grid-column:span 1}
+@media(max-width:560px){.acciones{grid-template-columns:1fr 1fr}.acciones #mezclar{grid-column:1/-1;min-height:62px}}
+.ayuda{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:14px 0 2px;padding:0;list-style:none}
+.ayuda li{font-size:13.5px;color:var(--suave);border:1px solid var(--borde);border-radius:999px;padding:6px 11px;background:var(--tarjeta)}
+.panel-controles{position:sticky;top:76px}
+@media(max-width:920px){.panel-controles{position:static}}
+.capas{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:15px;font-weight:600}
+.capas button{min-height:46px;padding:9px 16px;border-radius:999px;border:1.5px solid var(--borde);background:var(--tarjeta);color:var(--tinta);cursor:pointer;font-weight:600}
+.capas button.activa{background:var(--dorado);border-color:var(--dorado);color:#231a00}
+h3{color:var(--tinta);margin:16px 0 10px;font-size:19px}
+.giros{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;max-height:430px;overflow:auto;padding-right:2px}
+.giros .nombre{font-size:15.5px;line-height:1.3}
+.giros button{font-size:21px;width:54px;height:52px;border-radius:13px;border:1.5px solid var(--borde);background:var(--tarjeta);cursor:pointer;color:var(--tinta)}
+.giros button:hover{border-color:var(--dorado);background:color-mix(in srgb,var(--dorado) 14%,var(--tarjeta))}
+.punto{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #888;vertical-align:-1px;margin-right:7px}
+.registro{font-family:ui-monospace,'Courier New',monospace;font-size:14px;line-height:1.6;color:var(--suave);word-break:break-word;min-height:52px;background:color-mix(in srgb,var(--dorado) 8%,var(--tarjeta));border:1px solid var(--borde);border-radius:12px;padding:11px 13px}
+.academia{margin-top:24px;padding:clamp(18px,3vw,30px)}
+.academia h2{font-family:Georgia,serif;font-size:32px;margin:0 0 10px}
+.academia>p{line-height:1.65;font-size:16.5px}
+.niveles{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}
+.niveles button{min-height:52px;font-size:17px;padding:11px 24px;border-radius:999px;border:2px solid var(--dorado);background:var(--tarjeta);color:var(--tinta);cursor:pointer;font-weight:700}
+.niveles button.activo{background:var(--dorado);color:#231a00}
+.nivel{display:none}
+.nivel.visible{display:block}
+.leccion{border-top:1px solid var(--borde);padding:18px 2px}
+.leccion h4{margin:0 0 8px;font-size:21px}
+.leccion p{margin:7px 0;line-height:1.65;font-size:16.5px}
+.leccion ol,.leccion ul{margin:8px 0 8px 22px;line-height:1.65;padding:0;font-size:16.5px}
+.alg{font-family:ui-monospace,'Courier New',monospace;background:var(--petroleo);color:#ffe9a8;border-radius:8px;padding:3px 9px;display:inline-block;margin:3px 0;font-size:15px;white-space:nowrap}
+.practicar{margin:10px 8px 0 0;background:linear-gradient(135deg,var(--dorado2),var(--dorado));color:#231a00}
+footer{text-align:center;color:var(--suave);font-size:14.5px;padding:22px}
+.panel-cubo:fullscreen{background:var(--escenario2);display:flex;flex-direction:column;justify-content:center;border-radius:0}
+.panel-cubo:fullscreen .cabecera-cubo h2,.panel-cubo:fullscreen .cabecera-cubo .estado{color:#fff}
+/* Pantalla completa propia: funciona aunque el visor del teléfono
+   bloquee o ignore la API nativa al abrir el archivo local. */
+body.pantalla-propia{overflow:hidden}
+.panel-cubo.pantalla-propia{position:fixed;inset:0;z-index:200;border-radius:0;border:none;display:flex;flex-direction:column;padding:10px;background:var(--escenario2)}
+.panel-cubo.pantalla-propia .cabecera-cubo h2,.panel-cubo.pantalla-propia .cabecera-cubo .estado{color:#fff}
+.panel-cubo.pantalla-propia .escenario{flex:1;min-height:0}
+.panel-cubo.pantalla-propia canvas{width:100%;height:100%;aspect-ratio:auto}
+.panel-cubo.pantalla-propia .stats,.panel-cubo.pantalla-propia .ayuda{display:none}
+.panel-cubo.pantalla-propia .acciones{grid-template-columns:1.4fr 1fr 1fr;margin-top:10px}
+.panel-cubo.pantalla-propia .acciones #mezclar{grid-column:auto;min-height:54px}
+.acciones #salirPantalla{display:none}
+.panel-cubo.pantalla-propia .acciones #salirPantalla{display:block}
+.panel-cubo.pantalla-propia .acciones #reiniciar,.panel-cubo.pantalla-propia .acciones #vista,.panel-cubo.pantalla-propia .acciones #pantalla{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="barra">
+ <a class="marca" href="#">Cubo <span class="oro">en Juego</span></a>
+ <nav>
+  <a href="#academia">Academia</a>
+  <button id="tema" type="button" aria-label="Cambiar entre modo claro y oscuro">Modo oscuro</button>
+ </nav>
+</div>
+<header>
+<h1>Cubo <span class="oro">en Juego</span></h1>
+<p>Siete rompecabezas giratorios para jugar y aprender: del 2×2 al 5×5, la pirámide, el dodecaedro de doce caras y el Skewb. Elige uno, mézclalo y resuélvelo a tu ritmo.</p>
+</header>
+<main>
+<nav class="variedades" id="variedades" aria-label="Variedades de cubo"></nav>
+<section class="zona">
+ <div class="panel panel-cubo" id="panelCubo">
+  <div class="cabecera-cubo">
+   <h2 id="nombreVariedad">3×3</h2>
+   <div class="estado">Arrastra una pieza para girar su capa</div>
+  </div>
+  <div class="escenario">
+   <div class="aviso" id="aviso" role="status"></div>
+   <canvas id="lienzo" width="920" height="800" aria-label="Rompecabezas en tres dimensiones"></canvas>
+  </div>
+  <div class="stats">
+   <div><b id="tiempo">0:00.0</b><span>Tiempo</span></div>
+   <div><b id="movimientos">0</b><span>Movimientos</span></div>
+   <div><b id="mejor">—</b><span>Mejor tiempo</span></div>
+  </div>
+  <div class="acciones">
+   <button id="mezclar" type="button">Mezclar</button>
+   <button id="deshacer" type="button" class="secundario">Deshacer</button>
+   <button id="reiniciar" type="button" class="secundario">Reiniciar</button>
+   <button id="vista" type="button" class="secundario">Centrar vista</button>
+   <button id="pantalla" type="button" class="secundario">Pantalla completa</button>
+   <button id="salirPantalla" type="button" class="secundario">Salir</button>
+  </div>
+  <ul class="ayuda">
+   <li>Arrastra una pieza: gira su capa</li>
+   <li>Arrastra el fondo: gira la vista</li>
+   <li>Rueda o pellizca: acerca</li>
+   <li>Teclas U D R L F B en los cubos</li>
+  </ul>
+ </div>
+ <div class="panel panel-controles">
+  <div class="capas" id="capas"></div>
+  <h3>Giros</h3>
+  <div class="giros" id="giros"></div>
+  <h3>Tus movimientos</h3>
+  <div class="registro" id="registro">Mezcla el rompecabezas y empieza a resolverlo. El cronómetro arranca con tu primer giro.</div>
+ </div>
+</section>
+
+<section class="panel academia" id="academia">
+ <h2>Academia del cubo</h2>
+ <p>Primero la notación, porque todo lo demás se escribe con ella. En los cubos, cada letra nombra una cara mirándola de frente: <b>U</b> superior, <b>D</b> inferior, <b>R</b> derecha, <b>L</b> izquierda, <b>F</b> frente y <b>B</b> atrás. La letra sola gira en sentido horario; con apóstrofo (<span class="alg">R'</span>) gira al contrario, y con un 2 (<span class="alg">R2</span>) da media vuelta. En el 4×4 y el 5×5, <span class="alg">Rw</span> gira la cara junto con la capa vecina y <span class="alg">r</span> gira solo la capa interna. En el Pyraminx las letras nombran vértices y las minúsculas sus puntas. En el Megaminx cada cara se nombra por su color. En el Skewb las letras nombran esquinas.</p>
+ <div class="niveles" id="niveles">
+  <button data-nivel="principiante" class="activo">Principiante</button>
+  <button data-nivel="medio">Medio</button>
+  <button data-nivel="avanzado">Avanzado</button>
+ </div>
+
+ <div class="nivel visible" id="nivel-principiante">
+  <div class="leccion"><h4>3×3 por capas: el método para empezar</h4>
+  <p>Se resuelve de abajo hacia arriba, capa por capa, sin desarmar lo ya hecho. Elige un color para empezar, por ejemplo el blanco, y aprende dónde va cada pieza mirando los centros: el centro de cada cara nunca se mueve de sitio, así que él dice de qué color es esa cara.</p>
+  <ol>
+   <li><b>La cruz:</b> coloca las cuatro aristas blancas alrededor del centro blanco, cuidando que el otro color de cada arista coincida con su centro lateral.</li>
+   <li><b>Esquinas de la primera capa:</b> lleva cada esquina blanca sobre su hueco y repite <span class="alg">R' D' R D</span> hasta que entre bien orientada.</li>
+   <li><b>Segunda capa:</b> busca aristas sin amarillo en la capa superior. Para insertarla a la derecha: <span class="alg">U R U' R' U' F' U F</span>. A la izquierda: <span class="alg">U' L' U L U F U' F'</span>.</li>
+   <li><b>Cruz amarilla:</b> repite <span class="alg">F R U R' U' F'</span> hasta formar la cruz de arriba, sin importar todavía las esquinas.</li>
+   <li><b>Orientar esquinas:</b> con una esquina amarilla mirando a la izquierda, aplica <span class="alg">R U R' U R U2 R'</span> y repite según el caso.</li>
+   <li><b>Permutar:</b> primero las esquinas con <span class="alg">U R U' L' U R' U' L</span> y al final las aristas con <span class="alg">R U' R U R U R U' R' U' R2</span>.</li>
+  </ol>
+  <button class="practicar" data-variedad="3x3">Practicar el 3×3</button></div>
+
+  <div class="leccion"><h4>2×2: solo esquinas</h4>
+  <p>El 2×2 es el 3×3 sin centros ni aristas: todo son esquinas. Resuelve una cara completa con sus colores laterales alineados como en la primera capa del 3×3, orienta la cara opuesta con el mismo algoritmo de esquinas <span class="alg">R U R' U R U2 R'</span> y permuta lo que falte. Es el mejor cubo para perder el miedo.</p>
+  <button class="practicar" data-variedad="2x2">Practicar el 2×2</button></div>
+
+  <div class="leccion"><h4>Pyraminx: la pirámide amable</h4>
+  <p>Primero gira las cuatro puntas hasta que coincidan con su cara: es gratis. Después arma una cara completa llevando sus tres aristas a su sitio con giros de vértice, y termina la última arista y los centros con secuencias cortas como <span class="alg">R' L R L'</span>. Se resuelve en pocos movimientos; ideal para calentar.</p>
+  <button class="practicar" data-variedad="pyraminx">Practicar el Pyraminx</button></div>
+
+  <div class="leccion"><h4>Skewb: gira por las esquinas</h4>
+  <p>Aquí no giran las caras sino las esquinas, y cada giro mueve centros. Arma primero una cara con sus cuatro esquinas, luego coloca los centros opuestos y termina las esquinas restantes repitiendo el «martillo»: <span class="alg">R' F R F'</span>, donde cada letra es el giro de esa esquina.</p>
+  <button class="practicar" data-variedad="skewb">Practicar el Skewb</button></div>
+
+  <div class="leccion"><h4>Megaminx: el de doce caras</h4>
+  <p>El dodecaedro se resuelve casi como un 3×3 grande: forma la estrella de una cara (su centro con cinco aristas), completa esa cara con sus esquinas, sigue cara por cara alrededor y deja una cara para el final, que se cierra con lógica parecida a la última capa del 3×3 pero con ciclos de cinco piezas. Paciencia: son 132 pegatinas.</p>
+  <button class="practicar" data-variedad="megaminx">Practicar el Megaminx</button></div>
+ </div>
+
+ <div class="nivel" id="nivel-medio">
+  <div class="leccion"><h4>3×3: método CFOP, las dos primeras capas juntas</h4>
+  <p>El salto de nivel es dejar de resolver capa por capa y armar cada esquina junto con su arista como una pareja, insertándola en su hueco: eso es F2L. Hay 41 casos, pero casi todos se entienden con dos ideas: esconder la esquina, emparejar y insertar con <span class="alg">R U R'</span> o <span class="alg">R U' R'</span>. Después, la última capa en dos miradas: orientar primero aristas y esquinas (9 algoritmos) y permutar en dos pasos (6 algoritmos). Con eso, bajar del minuto es cuestión de práctica.</p>
+  <button class="practicar" data-variedad="3x3">Practicar el 3×3</button></div>
+
+  <div class="leccion"><h4>2×2: método Ortega</h4>
+  <p>Arma una cara sin importar el orden lateral, orienta la cara opuesta de una sola vez y permuta ambas capas con un solo algoritmo según el caso (barras y diagonales). Son pocos algoritmos y tiempos de pocos segundos.</p>
+  <button class="practicar" data-variedad="2x2">Practicar el 2×2</button></div>
+
+  <div class="leccion"><h4>4×4 y 5×5: reducción</h4>
+  <p>Los cubos grandes se reducen a un 3×3: primero construye los centros (en el 4×4 son bloques de 2×2; en el 5×5, de 3×3), después empareja las aristas que forman cada arista grande y al final resuelve como un 3×3 usando giros anchos. En el 4×4 pueden aparecer dos «paridades», casos imposibles en el 3×3: una arista volteada y dos aristas intercambiadas. Se corrigen con algoritmos propios, por ejemplo la paridad de permutación <span class="alg">r2 U2 r2 Uw2 r2 Uw2</span>. El 5×5 no tiene paridad porque sus centros fijos marcan la orientación.</p>
+  <button class="practicar" data-variedad="4x4">Practicar el 4×4</button>
+  <button class="practicar" data-variedad="5x5">Practicar el 5×5</button></div>
+
+  <div class="leccion"><h4>Pyraminx, Megaminx y Skewb en serio</h4>
+  <p>En el Pyraminx, el método por capas con algoritmos de última arista baja de diez segundos. En el Megaminx, la segunda mitad se acelera resolviendo dos caras a la vez y aprendiendo la última capa por etapas: orientar aristas, permutar aristas, orientar esquinas y permutar esquinas. En el Skewb, el método intermedio de Sarah resuelve una cara, los centros y las esquinas con pocos algoritmos cortos.</p>
+  <button class="practicar" data-variedad="megaminx">Practicar el Megaminx</button></div>
+ </div>
+
+ <div class="nivel" id="nivel-avanzado">
+  <div class="leccion"><h4>CFOP completo y velocidad</h4>
+  <p>El nivel avanzado del 3×3 son los 57 algoritmos de orientación y los 21 de permutación de la última capa, reconocidos de una mirada. Pero la velocidad no viene de los algoritmos: viene de no detenerse. Entrena la anticipación resolviendo despacio sin parar, planifica la cruz y la primera pareja durante la inspección, y usa giros de dedo en vez de agarrar el cubo entero. Quien baja de quince segundos mira siempre la siguiente pareja mientras inserta la actual.</p>
+  <button class="practicar" data-variedad="3x3">Practicar el 3×3</button></div>
+
+  <div class="leccion"><h4>Conmutadores: la idea detrás de los algoritmos</h4>
+  <p>Un conmutador hace un ciclo de tres piezas con la forma <span class="alg">A B A' B'</span>: A mueve una pieza a un sitio de trabajo, B cambia lo que hay allí, y al deshacer solo queda el ciclo. Con conmutadores se resuelve cualquier cubo grande, se corrigen paridades y se entiende por qué funcionan los algoritmos que memorizaste. Es la herramienta del nivel avanzado en 4×4, 5×5 y Megaminx.</p>
+  <button class="practicar" data-variedad="5x5">Practicar el 5×5</button></div>
+
+  <div class="leccion"><h4>Especialidades</h4>
+  <ul>
+   <li><b>2×2:</b> CLL y EG orientan y permutan la última capa de una vez; con inspección completa se planifica la primera cara entera.</li>
+   <li><b>Pyraminx:</b> los métodos de «primero la punta» arman un bloque y terminan con un algoritmo de los 36 casos finales.</li>
+   <li><b>Megaminx:</b> la última capa completa son cientos de casos; los avanzados dominan la permutación de aristas y esquinas por separado y resuelven la segunda mitad sin pausas.</li>
+   <li><b>Skewb:</b> el método avanzado de Sarah deja una sola mirada final con algoritmos para cada caso de centros y esquinas.</li>
+   <li><b>Cubos grandes:</b> emparejar aristas de tres en tres, centros con anticipación y paridad corregida al vuelo sin romper lo armado.</li>
+  </ul>
+  <p>Regla de oro para entrenar: sesiones cortas y frecuentes, mezclas honestas y registrar los tiempos. La constancia le gana al talento.</p>
+  <button class="practicar" data-variedad="skewb">Practicar el Skewb</button></div>
+ </div>
+</section>
+</main>
+<footer>Cubo en Juego — hecho para practicar con calma, un giro a la vez.</footer>
+
+<script>
+'use strict';
+/* Motor geométrico de rompecabezas giratorios.
+   Cada pegatina es un polígono sobre la superficie de un poliedro convexo.
+   Un movimiento selecciona pegatinas y las rota alrededor de un eje;
+   al terminar, las posiciones se ajustan a la rejilla exacta de ranuras. */
+const V={
+ add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+ sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+ mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+ dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ len:a=>Math.hypot(a[0],a[1],a[2]),
+ norm:a=>{const l=V.len(a)||1;return V.mul(a,1/l);},
+ lerp:(a,b,t)=>V.add(a,V.mul(V.sub(b,a),t)),
+ centroid:pts=>V.mul(pts.reduce(V.add,[0,0,0]),1/pts.length),
+ rot:(p,axis,ang)=>{ // Rodrigues, axis unitario
+   const c=Math.cos(ang),s=Math.sin(ang);
+   return V.add(V.add(V.mul(p,c),V.mul(V.cross(axis,p),s)),V.mul(axis,V.dot(axis,p)*(1-c)));
+ },
+ eq:(a,b,e=1e-6)=>V.len(V.sub(a,b))<e
+};
+const COLORS={
+ blanco:'#f8fafc',amarillo:'#facc15',rojo:'#dc2626',naranja:'#f97316',
+ azul:'#2563eb',verde:'#16a34a',morado:'#9333ea',rosado:'#ec4899',
+ gris:'#94a3b8',celeste:'#38bdf8',lima:'#84cc16',crema:'#fef3c7'
+};
+function sticker(pts,normal,color,extra){
+ const c=V.centroid(pts);
+ const shrunk=pts.map(p=>V.add(c,V.mul(V.sub(p,c),0.90)));
+ return Object.assign({pts:shrunk,center:V.add(c,V.mul(normal,0.012)),normal:normal.slice(),color},extra||{});
+}
+function sortAround(pts,normal){
+ const c=V.centroid(pts);
+ const ref=Math.abs(normal[1])<0.9?[0,1,0]:[1,0,0];
+ const u=V.norm(V.cross(normal,ref)), v=V.cross(normal,u);
+ return pts.slice().sort((a,b)=>{
+   const pa=V.sub(a,c),pb=V.sub(b,c);
+   return Math.atan2(V.dot(pa,v),V.dot(pa,u))-Math.atan2(V.dot(pb,v),V.dot(pb,u));
+ });
+}
+/* ---------- Cubo NxN ---------- */
+function buildCube(n){
+ const faceDefs=[
+  {id:'U',name:'Superior',axis:[0,1,0],color:'blanco'},
+  {id:'D',name:'Inferior',axis:[0,-1,0],color:'amarillo'},
+  {id:'R',name:'Derecha',axis:[1,0,0],color:'rojo'},
+  {id:'L',name:'Izquierda',axis:[-1,0,0],color:'naranja'},
+  {id:'F',name:'Frente',axis:[0,0,1],color:'verde'},
+  {id:'B',name:'Atrás',axis:[0,0,-1],color:'azul'}
+ ];
+ const stickers=[],body=[];
+ const step=2/n, half=1;
+ for(const f of faceDefs){
+  const axisIdx=f.axis.findIndex(x=>x!==0);
+  const others=[0,1,2].filter(i=>i!==axisIdx);
+  const corner=(a,b)=>{const p=[0,0,0];p[axisIdx]=f.axis[axisIdx]*half;p[others[0]]=a;p[others[1]]=b;return p;};
+  body.push({pts:[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)],normal:f.axis});
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+   const a=-1+i*step,b=-1+j*step;
+   const pts=[corner(a,b),corner(a+step,b),corner(a+step,b+step),corner(a,b+step)];
+   const cubie=[0,0,0];
+   cubie[axisIdx]=f.axis[axisIdx]*(1-1/n);
+   cubie[others[0]]=a+step/2; cubie[others[1]]=b+step/2;
+   stickers.push(sticker(pts,f.axis,f.color,{cubie}));
+  }
+ }
+ const moves=[];
+ for(const f of faceDefs){
+  const axisIdx=f.axis.findIndex(x=>x!==0);
+  for(let depth=0;depth<Math.ceil(n/2);depth++){
+   const layer=f.axis[axisIdx]*(1-(2*depth+1)/n);
+   moves.push({
+    id:f.id+(depth?'['+(depth+1)+']':''),face:f.id,depth,n,scramble:(depth===0||n>=4),
+    label:(depth===0?f.name:f.name+' capa '+(depth+1)),
+    axis:f.axis,angle:-Math.PI/2, // horario mirando la cara
+    select:s=>Math.abs(s.cubie[axisIdx]-layer)<1e-6
+   });
+  }
+ }
+ return {stickers,body,moves,faceNormals:faceDefs.map(f=>f.axis)};
+}
+/* ---------- Pyraminx ---------- */
+function buildPyraminx(){
+ const verts=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(v=>V.mul(v,0.82));
+ const faceColors=['verde','rojo','azul','amarillo'];
+ const stickers=[],body=[];
+ verts.forEach((apex,fi)=>{
+  const tri=verts.filter((_,i)=>i!==fi);
+  const normal=V.norm(V.mul(apex,-1));
+  const ordered=sortAround(tri,normal);
+  body.push({pts:ordered,normal});
+  const [A,B,C]=ordered, m=3, P={};
+  for(let i=0;i<=m;i++)for(let j=0;j<=m-i;j++){
+   const k=m-i-j;
+   P[i+','+j]=V.mul(V.add(V.add(V.mul(A,i/m),V.mul(B,j/m)),V.mul(C,k/m)),1);
+  }
+  const at=(i,j)=>P[i+','+j];
+  for(let i=0;i<m;i++)for(let j=0;j<m-i;j++){
+   stickers.push(sticker([at(i,j),at(i+1,j),at(i,j+1)],normal,faceColors[fi]));
+   if(j<m-i-1) stickers.push(sticker([at(i+1,j),at(i+1,j+1),at(i,j+1)],normal,faceColors[fi]));
+  }
+ });
+ const names=['Superior','Derecha','Izquierda','Atrás'];
+ const moves=[];
+ verts.forEach((v,i)=>{
+  const axis=V.norm(v);
+  moves.push({id:'V'+(i+1),face:'V'+(i+1),depth:0,label:'Vértice '+names[i],axis,angle:2*Math.PI/3,
+   select:s=>V.dot(s.center,axis)>0.16});
+  moves.push({id:'v'+(i+1),face:'V'+(i+1),depth:1,tip:true,label:'Punta '+names[i].toLowerCase(),axis,angle:2*Math.PI/3,
+   select:s=>V.dot(s.center,axis)>0.80});
+ });
+ return {stickers,body,moves,faceNormals:verts.map(v=>V.norm(V.mul(v,-1)))};
+}
+/* ---------- Megaminx ---------- */
+function buildMegaminx(){
+ const phi=(1+Math.sqrt(5))/2, ip=1/phi;
+ let verts=[];
+ for(const a of[-1,1])for(const b of[-1,1])for(const c of[-1,1])verts.push([a,b,c]);
+ for(const a of[-1,1])for(const b of[-1,1]){
+  verts.push([0,a*phi,b*ip]);verts.push([a*ip,0,b*phi]);verts.push([a*phi,b*ip,0]);
+ }
+ verts=verts.map(v=>V.mul(v,0.62));
+ let normals=[];
+ for(const a of[-1,1])for(const b of[-1,1]){
+  normals.push([0,a,b*phi]);normals.push([a,b*phi,0]);normals.push([a*phi,0,b]);
+ }
+ normals=normals.map(V.norm);
+ const palette=['blanco','rojo','verde','azul','amarillo','morado','naranja','celeste','rosado','lima','gris','crema'];
+ const stickers=[],body=[];
+ normals.forEach((normal,fi)=>{
+  const dots=verts.map(v=>V.dot(v,normal));
+  const max=Math.max(...dots);
+  const face=sortAround(verts.filter((_,i)=>dots[i]>max-1e-6),normal);
+  body.push({pts:face,normal});
+  const c=V.centroid(face);
+  const inner=face.map(v=>V.lerp(c,v,0.46));
+  stickers.push(sticker(inner,normal,palette[fi]));
+  for(let i=0;i<5;i++){
+   const v=face[i],w=face[(i+1)%5],prev=face[(i+4)%5];
+   const p1=V.lerp(v,w,1/3),p2=V.lerp(v,w,2/3);
+   const qPrev=V.lerp(prev,v,2/3);
+   // esquina en v
+   stickers.push(sticker([v,p1,inner[i],qPrev],normal,palette[fi]));
+   // arista entre v y w
+   stickers.push(sticker([p1,p2,inner[(i+1)%5],inner[i]],normal,palette[fi]));
+  }
+ });
+ const moves=normals.map((axis,i)=>({
+  id:'F'+(i+1),face:'F'+(i+1),depth:0,label:'Cara '+(i+1)+' ('+palette[i]+')',
+  axis,angle:-2*Math.PI/5,
+  select:s=>V.dot(s.center,axis)>0.60
+ }));
+ return {stickers,body,moves,faceNormals:normals};
+}
+/* ---------- Skewb ---------- */
+function buildSkewb(){
+ const faceDefs=[
+  {id:'U',axis:[0,1,0],color:'blanco'},{id:'D',axis:[0,-1,0],color:'amarillo'},
+  {id:'R',axis:[1,0,0],color:'rojo'},{id:'L',axis:[-1,0,0],color:'naranja'},
+  {id:'F',axis:[0,0,1],color:'verde'},{id:'B',axis:[0,0,-1],color:'azul'}
+ ];
+ const stickers=[],body=[];
+ for(const f of faceDefs){
+  const ai=f.axis.findIndex(x=>x!==0), others=[0,1,2].filter(i=>i!==ai);
+  const pt=(a,b)=>{const p=[0,0,0];p[ai]=f.axis[ai];p[others[0]]=a;p[others[1]]=b;return p;};
+  body.push({pts:[pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1)],normal:f.axis});
+  const mids=[pt(0,-1),pt(1,0),pt(0,1),pt(-1,0)];
+  stickers.push(sticker(mids,f.axis,f.color)); // centro
+  const corners=[pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1)];
+  for(let i=0;i<4;i++){
+   stickers.push(sticker([corners[i],mids[i],mids[(i+3)%4]],f.axis,f.color));
+  }
+ }
+ const cornerDefs=[
+  {id:'UFR',label:'Esquina superior frente derecha',v:[1,1,1]},
+  {id:'UBL',label:'Esquina superior atrás izquierda',v:[-1,1,-1]},
+  {id:'DFL',label:'Esquina inferior frente izquierda',v:[-1,-1,1]},
+  {id:'DBR',label:'Esquina inferior atrás derecha',v:[1,-1,-1]}
+ ];
+ const moves=cornerDefs.map(cd=>{
+  const axis=V.norm(cd.v);
+  return {id:cd.id,face:cd.id,depth:0,label:cd.label,axis,angle:2*Math.PI/3,
+   select:s=>V.dot(s.center,axis)>0.01};
+ });
+ return {stickers,body,moves,faceNormals:faceDefs.map(f=>f.axis)};
+}
+/* ---------- Aplicar movimientos ---------- */
+function applyMove(state,move,dir){
+ const ang=move.angle*dir;
+ for(const s of state.stickers){
+  if(!move.select(s))continue;
+  s.pts=s.pts.map(p=>V.rot(p,move.axis,ang));
+  s.center=V.rot(s.center,move.axis,ang);
+  s.normal=V.norm(V.rot(s.normal,move.axis,ang));
+  if(s.cubie&&move.n){
+   s.cubie=V.rot(s.cubie,move.axis,ang).map(x=>Math.round(x*move.n)/move.n);
+  }
+ }
+}
+function isSolved(state){
+ for(const n of state.faceNormals){
+  const cols=state.stickers.filter(s=>V.dot(s.normal,n)>0.999).map(s=>s.color);
+  if(cols.length&&new Set(cols).size>1)return false;
+ }
+ return true;
+}
+const BUILDERS={
+ '2x2':()=>buildCube(2),'3x3':()=>buildCube(3),'4x4':()=>buildCube(4),'5x5':()=>buildCube(5),
+ 'pyraminx':buildPyraminx,'megaminx':buildMegaminx,'skewb':buildSkewb
+};
+
+
+</script>
+<script>
+'use strict';
+const VARIEDADES=[
+ {id:'2x2',nombre:'2×2',detalle:'Solo esquinas',mezcla:12},
+ {id:'3x3',nombre:'3×3',detalle:'El clásico',mezcla:20},
+ {id:'4x4',nombre:'4×4',detalle:'La venganza',mezcla:32},
+ {id:'5x5',nombre:'5×5',detalle:'El profesor',mezcla:42},
+ {id:'pyraminx',nombre:'Pyraminx',detalle:'La pirámide',mezcla:11},
+ {id:'megaminx',nombre:'Megaminx',detalle:'Doce caras',mezcla:30},
+ {id:'skewb',nombre:'Skewb',detalle:'Gira por esquinas',mezcla:11}
+];
+const $=id=>document.getElementById(id);
+let variedad='3x3', estado=null, capa=0;
+let historial=[], registro=[], movimientos=0;
+let mezclado=false, cronometro=null, inicio=0, tiempoFinal=null;
+let cola=[], animando=null;
+const VISTA_INICIAL={yaw:-0.52,pitch:0.40,zoom:1};
+let vista={...VISTA_INICIAL};
+let proyectadas=[];
+
+function mejorNombre(){return 'cubo-mejor-'+variedad;}
+function mostrarMejor(){
+ let v=null; try{v=localStorage.getItem(mejorNombre());}catch(e){}
+ $('mejor').textContent=v?formato(+v):'—';
+}
+function formato(ms){
+ const s=ms/1000,m=Math.floor(s/60);
+ return m+':'+(s-m*60).toFixed(1).padStart(4,'0');
+}
+function construirVariedades(){
+ const nav=$('variedades');nav.innerHTML='';
+ for(const v of VARIEDADES){
+  const b=document.createElement('button');
+  b.innerHTML='<b>'+v.nombre+'</b><span>'+v.detalle+'</span>';b.dataset.id=v.id;
+  b.setAttribute('aria-pressed',v.id===variedad?'true':'false');
+  if(v.id===variedad)b.classList.add('activa');
+  b.onclick=()=>cargar(v.id);
+  nav.appendChild(b);
+ }
+}
+function construirCapas(){
+ const cont=$('capas');cont.innerHTML='';
+ const n=parseInt(variedad);
+ if(!isNaN(n)&&n>=3){
+  const etiqueta=document.createElement('span');etiqueta.textContent='Capa a girar:';cont.appendChild(etiqueta);
+  const nombres=['Externa','Segunda','Central'];
+  for(let d=0;d<Math.ceil(n/2);d++){
+   const b=document.createElement('button');
+   b.textContent=nombres[d];if(d===capa)b.classList.add('activa');
+   b.onclick=()=>{capa=d;construirCapas();construirGiros();};
+   cont.appendChild(b);
+  }
+ }
+}
+function construirGiros(){
+ const cont=$('giros');cont.innerHTML='';
+ const lista=estado.moves.filter(m=>{
+  if(variedad==='pyraminx')return true;
+  if(!isNaN(parseInt(variedad)))return m.depth===capa;
+  return true;
+ });
+ for(const m of lista){
+  const nombre=document.createElement('span');nombre.className='nombre';
+  if(variedad==='megaminx'){
+   const color=m.label.match(/\((\w+)\)/)[1];
+   nombre.innerHTML='<span class="punto" style="background:'+COLORS[color]+'"></span>'+m.label;
+  }else nombre.textContent=m.label+'  ('+m.id+')';
+  const horario=document.createElement('button');horario.textContent='↻';horario.title=m.label+' horario';
+  horario.onclick=()=>encolar(m,1,true);
+  const anti=document.createElement('button');anti.textContent='↺';anti.title=m.label+' antihorario';
+  anti.onclick=()=>encolar(m,-1,true);
+  cont.append(nombre,horario,anti);
+ }
+}
+function cargar(id){
+ variedad=id;capa=0;estado=BUILDERS[id]();
+ const info=VARIEDADES.find(v=>v.id===id);
+ $('nombreVariedad').textContent=info.nombre+' · '+info.detalle;
+ historial=[];registro=[];movimientos=0;mezclado=false;tiempoFinal=null;cola=[];animando=null;
+ detenerCronometro();$('tiempo').textContent='0:00.0';$('movimientos').textContent='0';
+ $('aviso').className='aviso';
+ actualizarRegistro();
+ construirVariedades();construirCapas();construirGiros();mostrarMejor();
+}
+function actualizarRegistro(){
+ $('registro').textContent=registro.length?registro.join('  '):
+  'Mezcla el rompecabezas y empieza a resolverlo. El cronómetro arranca con tu primer giro.';
+}
+function encolar(move,dir,manual,duracion){
+ cola.push({move,dir,manual:!!manual,duracion:duracion||190});
+}
+function detenerCronometro(){if(cronometro){clearInterval(cronometro);cronometro=null;}}
+function arrancarCronometro(){
+ if(cronometro||tiempoFinal!==null)return;
+ inicio=performance.now();
+ cronometro=setInterval(()=>{$('tiempo').textContent=formato(performance.now()-inicio);},47);
+}
+function alTerminarGiro(item){
+ if(item.manual){
+  if(!item.deshaciendo)historial.push(item);
+  movimientos=Math.max(0,movimientos+(item.deshaciendo?-1:1));
+  if(item.deshaciendo)registro.pop();
+  else registro.push(item.move.id+(item.dir<0?"'":''));
+  $('movimientos').textContent=movimientos;
+  actualizarRegistro();
+  if(mezclado&&!item.deshaciendo)arrancarCronometro();
+  if(mezclado&&isSolved(estado)){
+   mezclado=false;detenerCronometro();
+   tiempoFinal=cronometro?0:(inicio?performance.now()-inicio:0);
+   if(inicio)tiempoFinal=performance.now()-inicio;
+   $('tiempo').textContent=formato(tiempoFinal);
+   let mejor=null;try{mejor=localStorage.getItem(mejorNombre());}catch(e){}
+   const esRecord=!mejor||tiempoFinal<+mejor;
+   if(esRecord){try{localStorage.setItem(mejorNombre(),String(Math.round(tiempoFinal)));}catch(e){}}
+   mostrarMejor();
+   const aviso=$('aviso');
+   aviso.textContent='¡Resuelto en '+formato(tiempoFinal)+' con '+movimientos+' movimientos!'+(esRecord?' Nuevo mejor tiempo.':'');
+   aviso.className='aviso visible';
+  }
+ }
+}
+$('mezclar').onclick=()=>{
+ const total=VARIEDADES.find(v=>v.id===variedad).mezcla;
+ let ultima='';
+ for(let i=0;i<total;i++){
+  const opciones=estado.moves.filter(m=>m.face!==ultima&&(m.scramble!==false)&&!m.tip);
+  const m=opciones[Math.floor(Math.random()*opciones.length)];
+  encolar(m,Math.random()<0.5?1:-1,false,42);
+  ultima=m.face;
+ }
+ if(variedad==='pyraminx'){ // puntas al final, como en las mezclas oficiales
+  for(const m of estado.moves.filter(m=>m.tip)){
+   if(Math.random()<0.7)encolar(m,Math.random()<0.5?1:-1,false,42);
+  }
+ }
+ historial=[];registro=[];movimientos=0;tiempoFinal=null;inicio=0;
+ detenerCronometro();$('tiempo').textContent='0:00.0';$('movimientos').textContent='0';
+ $('aviso').className='aviso';actualizarRegistro();
+ mezclado=true;
+};
+$('deshacer').onclick=()=>{
+ const ultimo=historial.pop();if(!ultimo)return;
+ encolar(ultimo.move,-ultimo.dir,true,150);
+ cola[cola.length-1].deshaciendo=true;
+};
+$('reiniciar').onclick=()=>cargar(variedad);
+$('vista').onclick=()=>{vista={...VISTA_INICIAL};};
+
+/* ---------- Dibujo ---------- */
+const lienzo=$('lienzo'),ctx=lienzo.getContext('2d');
+function ajustarLienzo(){
+ const ancho=lienzo.clientWidth;
+ if(!ancho)return;
+ const alto=lienzo.clientHeight||ancho*20/23;
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ const w=Math.round(ancho*dpr),h=Math.round(alto*dpr);
+ if(lienzo.width!==w||lienzo.height!==h){lienzo.width=w;lienzo.height=h;}
+}
+ajustarLienzo();
+window.addEventListener('resize',ajustarLienzo);
+window.addEventListener('orientationchange',ajustarLienzo);
+document.addEventListener('fullscreenchange',()=>setTimeout(ajustarLienzo,60));
+function rotarVista(p){
+ let [x,y,z]=p;
+ const cy=Math.cos(vista.yaw),sy=Math.sin(vista.yaw);
+ [x,z]=[x*cy+z*sy,-x*sy+z*cy];
+ const cp=Math.cos(vista.pitch),sp=Math.sin(vista.pitch);
+ [y,z]=[y*cp-z*sp,y*sp+z*cp];
+ return [x,y,z];
+}
+function sombrear(hex,f){
+ const n=parseInt(hex.slice(1),16);
+ const r=Math.min(255,((n>>16)&255)*f),g=Math.min(255,((n>>8)&255)*f),b=Math.min(255,(n&255)*f);
+ return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';
+}
+function dibujar(ahora){
+ if(!animando&&cola.length){
+  animando=Object.assign({},cola.shift(),{desde:ahora});
+ }
+ let giroActual=null;
+ if(animando){
+  const t=Math.min(1,(ahora-animando.desde)/animando.duracion);
+  const suave=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  giroActual={move:animando.move,angulo:animando.move.angle*animando.dir*suave};
+  if(t>=1){
+   applyMove(estado,animando.move,animando.dir);
+   const item=animando;animando=null;giroActual=null;
+   alTerminarGiro(item);
+  }
+ }
+ const W=lienzo.width,H=lienzo.height;
+ ctx.clearRect(0,0,W,H);
+ const DIST=6;
+ let radio=0;
+ for(const cara of estado.body)for(const p of cara.pts)radio=Math.max(radio,V.len(p));
+ const alcance=radio/Math.sqrt(1-(radio/DIST)*(radio/DIST));
+ const escala=Math.min(W,H)*0.44*vista.zoom/alcance;
+ const proyectarCrudo=p=>{
+  const v=rotarVista(p);
+  const persp=DIST/(DIST-v[2]);
+  return [W/2+v[0]*escala*persp,H/2-v[1]*escala*persp,v[2]];
+ };
+ // Centrar la silueta real en el lienzo: la pirámide y el dodecaedro
+ // no quedan cargados hacia arriba como con el centro geométrico.
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(const cara of estado.body)for(const p of cara.pts){
+  const q=proyectarCrudo(p);
+  minX=Math.min(minX,q[0]);maxX=Math.max(maxX,q[0]);
+  minY=Math.min(minY,q[1]);maxY=Math.max(maxY,q[1]);
+ }
+ const desplX=W/2-(minX+maxX)/2, desplY=H/2-(minY+maxY)/2;
+ const proyectar=p=>{
+  const q=proyectarCrudo(p);
+  return [q[0]+desplX,q[1]+desplY,q[2]];
+ };
+ const luzDe=normal=>0.78+0.30*Math.max(0,V.dot(V.norm(normal),V.norm([0.4,0.8,0.6])));
+ const poligonos=[];
+ // Solo caras que miran a la cámara y el cuerpo siempre detrás de las
+ // pegatinas: antes las caras traseras del cuerpo tapaban pegatinas
+ // delanteras y el cubo se veía como un rombo negro con parches.
+ for(const cara of estado.body){
+  if(rotarVista(cara.normal)[2]<=0.02)continue;
+  const pts=cara.pts.map(proyectar);
+  poligonos.push({pts,z:-10+pts.reduce((a,p)=>a+p[2],0)/pts.length,
+   relleno:sombrear('#2a424c',luzDe(cara.normal)),borde:'rgba(0,0,0,.35)',cuerpo:true});
+ }
+ proyectadas=[];
+ for(const s of estado.stickers){
+  let pts=s.pts,normal=s.normal,centro=s.center;
+  if(giroActual&&giroActual.move.select(s)){
+   pts=pts.map(p=>V.rot(p,giroActual.move.axis,giroActual.angulo));
+   normal=V.rot(normal,giroActual.move.axis,giroActual.angulo);
+   centro=V.rot(centro,giroActual.move.axis,giroActual.angulo);
+  }
+  const pantalla=pts.map(proyectar);
+  const nVista=rotarVista(normal);
+  const pol={pts:pantalla,z:pantalla.reduce((a,p)=>a+p[2],0)/pantalla.length,
+   relleno:sombrear(COLORS[s.color],luzDe(normal)),borde:'rgba(10,26,28,.35)',
+   pegatina:s,centro,normal,frente:nVista[2]>0.12};
+  proyectadas.push(pol);
+  if(nVista[2]>0.02)poligonos.push(pol);
+ }
+ poligonos.sort((a,b)=>a.z-b.z);
+ for(const pol of poligonos){
+  // Pegatinas apenas recogidas hacia su centro, con esquinas redondeadas:
+  // se lee la separación entre piezas sin que el cuerpo domine.
+  let pts=pol.pts;
+  if(!pol.cuerpo){
+   const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length;
+   const cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+   pts=pts.map(p=>[cx+(p[0]-cx)*0.965,cy+(p[1]-cy)*0.965]);
+  }
+  ctx.beginPath();
+  if(pol.cuerpo||pts.length<3){
+   pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+   ctx.closePath();
+  }else{
+   let ladoMin=Infinity;
+   for(let i=0;i<pts.length;i++){
+    const p=pts[i],q=pts[(i+1)%pts.length];
+    ladoMin=Math.min(ladoMin,Math.hypot(q[0]-p[0],q[1]-p[1]));
+   }
+   const r=Math.min(ladoMin*0.18,W*0.02);
+   for(let i=0;i<pts.length;i++){
+    const p=pts[i],prev=pts[(i+pts.length-1)%pts.length],next=pts[(i+1)%pts.length];
+    const dPrev=Math.hypot(p[0]-prev[0],p[1]-prev[1])||1;
+    const dNext=Math.hypot(next[0]-p[0],next[1]-p[1])||1;
+    const a=[p[0]-(p[0]-prev[0])/dPrev*r,p[1]-(p[1]-prev[1])/dPrev*r];
+    const b=[p[0]+(next[0]-p[0])/dNext*r,p[1]+(next[1]-p[1])/dNext*r];
+    if(i===0)ctx.moveTo(a[0],a[1]);else ctx.lineTo(a[0],a[1]);
+    ctx.quadraticCurveTo(p[0],p[1],b[0],b[1]);
+   }
+   ctx.closePath();
+  }
+  ctx.fillStyle=pol.relleno;ctx.fill();
+  ctx.strokeStyle=pol.borde;ctx.lineWidth=Math.max(1,W/900);ctx.lineJoin='round';ctx.stroke();
+ }
+ requestAnimationFrame(dibujar);
+}
+/* ---------- Arrastre: capas y vista ---------- */
+let arrastre=null;
+const punteros=new Map();let pellizco=null;
+function posicion(e){
+ const r=lienzo.getBoundingClientRect();
+ return [(e.clientX-r.left)*lienzo.width/r.width,(e.clientY-r.top)*lienzo.height/r.height];
+}
+function dentro(p,pts){
+ let dentro=false;
+ for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const [xi,yi]=pts[i],[xj,yj]=pts[j];
+  if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))dentro=!dentro;
+ }
+ return dentro;
+}
+lienzo.addEventListener('pointerdown',e=>{
+ lienzo.setPointerCapture(e.pointerId);
+ punteros.set(e.pointerId,posicion(e));
+ if(punteros.size===2){
+  const [a,b]=[...punteros.values()];
+  pellizco={distancia:Math.hypot(a[0]-b[0],a[1]-b[1]),zoom:vista.zoom,centro:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+  arrastre=null;return;
+ }
+ const p=posicion(e);
+ const candidatas=proyectadas.filter(pol=>pol.frente&&dentro(p,pol.pts)).sort((a,b)=>b.z-a.z);
+ arrastre={inicio:p,ultimo:p,pegatina:candidatas.length?candidatas[0]:null,decidido:false};
+});
+lienzo.addEventListener('pointermove',e=>{
+ if(punteros.has(e.pointerId))punteros.set(e.pointerId,posicion(e));
+ if(pellizco&&punteros.size>=2){
+  const [a,b]=[...punteros.values()];
+  const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(pellizco.distancia>0)vista.zoom=Math.max(0.55,Math.min(1.9,pellizco.zoom*d/pellizco.distancia));
+  const centro=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  vista.yaw+=(centro[0]-pellizco.centro[0])*5.5/lienzo.width;
+  vista.pitch=Math.max(-1.35,Math.min(1.35,vista.pitch+(centro[1]-pellizco.centro[1])*5.5/lienzo.width));
+  pellizco.centro=centro;
+  return;
+ }
+ if(!arrastre)return;
+ const p=posicion(e);
+ const dx=p[0]-arrastre.inicio[0],dy=p[1]-arrastre.inicio[1];
+ if(!arrastre.decidido&&Math.hypot(dx,dy)>Math.max(14,lienzo.width*0.028)){
+  arrastre.decidido=true;
+  if(arrastre.pegatina){
+   const s=arrastre.pegatina.pegatina;
+   let mejor=null;
+   for(const move of estado.moves){
+    if(!move.select(s))continue;
+    for(const dir of[1,-1]){
+     const omega=V.mul(move.axis,move.angle*dir);
+     const velocidad=V.cross(omega,arrastre.pegatina.centro);
+     const vVista=rotarVista(velocidad);
+     const pantalla=[vVista[0],-vVista[1]];
+     const mag=Math.hypot(pantalla[0],pantalla[1]);
+     if(mag<1e-6)continue;
+     const alineacion=(pantalla[0]*dx+pantalla[1]*dy)/(mag*Math.hypot(dx,dy));
+     if(!mejor||alineacion>mejor.alineacion)mejor={move,dir,alineacion};
+    }
+   }
+   if(mejor&&mejor.alineacion>0.55){
+    encolar(mejor.move,mejor.dir,true);
+    arrastre=null;return;
+   }
+  }
+ }
+ if(arrastre.decidido||!arrastre.pegatina){
+  vista.yaw+=(p[0]-arrastre.ultimo[0])*7.4/lienzo.width;
+  vista.pitch=Math.max(-1.35,Math.min(1.35,vista.pitch+(p[1]-arrastre.ultimo[1])*7.4/lienzo.width));
+ }
+ arrastre.ultimo=p;
+});
+function soltarPuntero(e){
+ punteros.delete(e.pointerId);
+ if(punteros.size<2)pellizco=null;
+ arrastre=null;
+}
+lienzo.addEventListener('pointerup',soltarPuntero);
+lienzo.addEventListener('pointercancel',soltarPuntero);
+lienzo.addEventListener('dblclick',()=>{vista={...VISTA_INICIAL};});
+lienzo.addEventListener('wheel',e=>{
+ e.preventDefault();
+ vista.zoom=Math.max(0.55,Math.min(1.9,vista.zoom*(e.deltaY<0?1.08:0.93)));
+},{passive:false});
+document.addEventListener('keydown',e=>{
+ if(isNaN(parseInt(variedad)))return;
+ const letra=e.key.toUpperCase();
+ const move=estado.moves.find(m=>m.face===letra&&m.depth===capa);
+ if(move)encolar(move,e.shiftKey?-1:1,true);
+});
+/* ---------- Academia ---------- */
+$('niveles').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ document.querySelectorAll('#niveles button').forEach(x=>x.classList.toggle('activo',x===b));
+ document.querySelectorAll('.nivel').forEach(x=>x.classList.toggle('visible',x.id==='nivel-'+b.dataset.nivel));
+});
+document.querySelectorAll('.practicar').forEach(b=>{
+ b.onclick=()=>{
+  cargar(b.dataset.variedad);
+  window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(()=>$('mezclar').click(),450);
+ };
+});
+function pintarTema(){
+ const oscuro=document.documentElement.dataset.theme==='dark';
+ $('tema').textContent=oscuro?'Modo claro':'Modo oscuro';
+ $('tema').setAttribute('aria-pressed',oscuro?'true':'false');
+}
+$('tema').onclick=()=>{
+ const oscuro=document.documentElement.dataset.theme==='dark';
+ document.documentElement.dataset.theme=oscuro?'light':'dark';
+ try{localStorage.setItem('cubo-tema',document.documentElement.dataset.theme);}catch(e){}
+ pintarTema();
+};
+pintarTema();
+/* Pantalla completa propia primero: el escenario ocupa toda la ventana
+   dentro de la página, así funciona también abriendo el archivo local
+   en el visor del teléfono, donde la API nativa puede no existir o
+   fallar en silencio. La API nativa se pide solo como refuerzo. */
+let pantallaPropia=false;
+function entrarPantalla(){
+ const panel=$('panelCubo');
+ pantallaPropia=true;
+ panel.classList.add('pantalla-propia');
+ document.body.classList.add('pantalla-propia');
+ requestAnimationFrame(ajustarLienzo);
+ setTimeout(ajustarLienzo,80);
+ try{
+  if(panel.requestFullscreen&&!document.fullscreenElement){
+   const promesa=panel.requestFullscreen();
+   if(promesa&&promesa.catch)promesa.catch(()=>{});
+  }
+ }catch(e){}
+}
+function salirPantalla(){
+ const panel=$('panelCubo');
+ pantallaPropia=false;
+ panel.classList.remove('pantalla-propia');
+ document.body.classList.remove('pantalla-propia');
+ try{
+  if(document.fullscreenElement&&document.exitFullscreen){
+   const promesa=document.exitFullscreen();
+   if(promesa&&promesa.catch)promesa.catch(()=>{});
+  }
+ }catch(e){}
+ requestAnimationFrame(ajustarLienzo);
+ setTimeout(ajustarLienzo,80);
+}
+$('pantalla').onclick=entrarPantalla;
+$('salirPantalla').onclick=salirPantalla;
+document.addEventListener('fullscreenchange',()=>{
+ // Si la pantalla completa nativa se cierra por fuera (atrás, Esc),
+ // el modo propio se cierra con ella para no quedar desincronizado.
+ if(!document.fullscreenElement&&pantallaPropia)salirPantalla();
+ setTimeout(ajustarLienzo,60);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&pantallaPropia)salirPantalla();
+});
+cargar('3x3');
+requestAnimationFrame(dibujar);
+</script>
+</body>
+</html>
